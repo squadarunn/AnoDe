@@ -1,0 +1,58 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:wght@400;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Sand and teal: calm control-room palette */
+:root {
+  --bg-app: #F7F4EE;
+  --bg-card: #FFFFFF;
+  --bg-subtle: #EFEAE1;
+
+  --text-primary: #1F2A2E;
+  --text-secondary: #3E4C51;
+  --text-tertiary: #6F7C80;
+
+  --border-light: #E3DED4;
+  --border-medium: #CFC8BB;
+
+  --accent-teal: #0F766E;
+  --accent-amber: #B45309;
+  --accent-red: #B91C1C;
+
+  /* CopilotKit sidebar colours */
+  --copilot-kit-primary-color: #0F766E;
+  --copilot-kit-background-color: #FFFFFF;
+}
+
+body {
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  font-family: Inter, system-ui, sans-serif;
+}
+
+/* Severity chips */
+.sev { @apply inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider; }
+.sev-low { background: #E6F2F1; color: #0F766E; }
+.sev-medium { background: #FDF3E1; color: #B45309; }
+.sev-high { background: #FCE8E3; color: #C2410C; }
+.sev-critical { background: #FDE2E2; color: #B91C1C; }
+
+/* Pending flag pulse on the chart */
+@keyframes ping-soft {
+  0% { r: 4; opacity: 0.9; }
+  100% { r: 11; opacity: 0; }
+}
+.ping { animation: ping-soft 1.6s ease-out infinite; }
+
+/* Scorecard reveal */
+@keyframes rise {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.rise { animation: rise 0.6s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ping, .rise { animation: none; }
+}
