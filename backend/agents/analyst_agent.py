@@ -12,13 +12,8 @@ def create_analyst_agent(
 ) -> LlmAgent:
     """Create an analyst agent configured for one hunt scenario.
 
-    Args:
-        scenario: The hunt scenario configuration
-        personality_prompt: Optional personality traits to inject
-        model: The LLM model to use
-
-    Returns:
-        Configured LlmAgent for the analyst role
+    The personality text, if any, is added under the role's own rules.
+    model is a Gemini model name or any ADK BaseLlm.
     """
     instruction = f"""You are the ANALYST in an anomaly hunt. You flag readings that look wrong.
 

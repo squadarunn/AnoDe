@@ -278,14 +278,11 @@ def flatline_runs(points: list[dict], min_length: int = 6) -> list[list[str]]:
 
 
 def get_scenario(scenario_id: str) -> ScenarioConfig:
-    """Get a scenario by ID.
-
-    Raises:
-        KeyError: If scenario not found
-    """
-    if scenario_id not in SCENARIOS:
-        raise KeyError(f"Unknown scenario: {scenario_id}. Available: {list(SCENARIOS.keys())}")
-    return SCENARIOS[scenario_id]
+    """Look up a scenario; a KeyError names the ids that do exist."""
+    try:
+        return SCENARIOS[scenario_id]
+    except KeyError:
+        raise KeyError(f"No scenario called {scenario_id!r}; try one of {', '.join(SCENARIOS)}") from None
 
 
 def format_dataset_description(scenario: ScenarioConfig) -> str:

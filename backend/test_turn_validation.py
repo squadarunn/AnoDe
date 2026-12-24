@@ -1,6 +1,6 @@
 """Turn rules for the hunt tools, run against a real ADK ToolContext."""
 
-import copy
+import json
 
 import pytest
 from google.adk.agents.invocation_context import InvocationContext
@@ -10,22 +10,35 @@ from google.adk.tools import ToolContext
 import agent
 
 
+def make_tool_context(session_id="hunt"):
+    """A real ToolContext over an in-memory session, without a model."""
+    session = Session(app_name="anode_test", user_id="tester", id=session_id)
+    invocation = InvocationContext(
+        invocation_id=f"inv-{session_id}",
+        agent=agent.anomaly_agent,
+        session=session,
+        session_service=InMemorySessionService(),
+    )
+    return ToolContext(invocation)
+
+
 @pytest.fixture
 def hunt():
-    context = ToolContext(InvocationContext(
-        session_service=InMemorySessionService(), invocation_id="test",
-        agent=agent.anomaly_agent,
-        session=Session(id="hunt", app_name="anomaly_test", user_id="test"),
-    ))
-    agent.configure_investigation(scenario_id="checkout_latency", tool_context=context)
-    agent.start_investigation(tool_context=context)
-    return context
+    ctx = make_tool_context()
+    agent.configure_investigation(scenario_id="checkout_latency", tool_context=ctx)
+    agent.start_investigation(tool_context=ctx)
+    return ctx
 
 
-def refused_without_change(hunt, call):
-    before = copy.deepcopy(hunt.state.to_dict())
+def snapshot(ctx):
+    return json.dumps(ctx.state.to_dict(), sort_keys=True)
+
+
+def refused_without_change(ctx, call):
+    """The call must answer with an error and leave the stored hunt exactly as it was."""
+    before = snapshot(ctx)
     assert "error" in call()
-    assert hunt.state.to_dict() == before
+    assert snapshot(ctx) == before
 
 
 def flag(hunt, ids=("m097",), severity="high", kind="spike"):

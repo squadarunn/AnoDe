@@ -199,9 +199,9 @@ function ScorecardBanner({ card, reason }: { card: Scorecard; reason?: string | 
   );
 }
 
-const TypingIndicator = ({ emoji, name }: { emoji: string; name: string }) => (
+const ThinkingIndicator = ({ emoji, name }: { emoji: string; name: string }) => (
   <div className="flex items-center gap-2 text-text-tertiary text-sm">
-    <span className="text-lg animate-pulse-slow">{emoji}</span>
+    <span className="text-lg animate-pulse">{emoji}</span>
     <span>{name} is thinking</span>
     <span className="flex gap-1">
       {[0, 1, 2].map((i) => (
@@ -477,7 +477,7 @@ export default function AnomalyHunt() {
                 </AnimatePresence>
                 {live && (
                   <div className="flex justify-center py-2">
-                    <TypingIndicator
+                    <ThinkingIndicator
                       emoji={(analystTurn ? analyst?.emoji : reviewer?.emoji) ?? "…"}
                       name={(analystTurn ? analyst?.name : reviewer?.name) ?? (analystTurn ? "Analyst" : "Reviewer")}
                     />

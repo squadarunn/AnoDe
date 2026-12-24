@@ -19,37 +19,22 @@ Every dataset is made up and generated from a fixed seed. Nothing is real.
 ## 🏗️ Architecture
 
 ```
-┌──────────────────────────────────────────────────────────────────┐
-│                   Next.js + CopilotKit Frontend                  │
-│   ┌──────────────┐   ┌───────────────┐   ┌──────────────┐        │
-│   │ Live chart + │   │   Analyst vs  │   │ Hunt Lead    │        │
-│   │ case log     │   │   Reviewer    │   │ chat (AG-UI) │        │
-│   └──────┬───────┘   └───────────────┘   └──────┬───────┘        │
-└──────────┼──────────────────────────────────────┼────────────────┘
-           │              AG-UI events            │
-           └───────────────────┬──────────────────┘
-                               │
-                   ┌───────────▼───────────┐
-                   │   CopilotKit Runtime  │
-                   │   (/api/copilotkit)   │
-                   └───────────┬───────────┘
-                               │ HTTP/SSE
-                   ┌───────────▼───────────┐
-                   │   FastAPI + AG-UI     │
-                   │   ADK middleware      │──── /catalog/* (read-only setup data)
-                   └───────────┬───────────┘
-                               │
-                   ┌───────────▼───────────────┐
-                   │  ADK Hunt Lead agent      │
-                   │                           │
-                   │  Tools:                   │
-                   │  • configure_investigation│
-                   │  • start_investigation    │
-                   │  • get_series_stats       │
-                   │  • analyst_flag_anomaly   │
-                   │  • reviewer_respond       │
-                   │  • get_investigation_state│
-                   └───────────────────────────┘
+ Browser (localhost:3000)
+ ├─ Setup: dataset + analyst + reviewer ──► GET /catalog/*  (read-only, no answer key)
+ ├─ Live chart, case log, scorecard     ◄── hunt state, streamed
+ └─ Hunt Lead chat (CopilotKit sidebar)
+          │
+          ▼  POST /api/copilotkit
+ Next.js route ── CopilotKit runtime ── HttpAgent
+          │
+          ▼  AG-UI over server-sent events
+ FastAPI backend (localhost:8000)
+ └─ ADK "Hunt Lead" agent (Gemini), playing both roles through tools:
+      configure_investigation · start_investigation · get_series_stats
+      analyst_flag_anomaly · reviewer_respond · get_investigation_state
+          │
+          ▼
+ Session state "investigation": rounds, findings, dismissals, scorecard
 ```
 
 ## 🚀 Quick Start
@@ -73,12 +58,8 @@ cd AnoDe
 cd backend
 pip install -r requirements.txt
 
-# Create .env file
-echo "GOOGLE_API_KEY=your_api_key_here" > .env
-# Optional: GEMINI_MODEL=gemini-3.8-flash
-
-# Start the backend
-python agent.py
+cp ../.env.example .env      # then paste your Gemini key into it
+python agent.py              # serves the agent on port 8000
 ```
 
 The backend starts on `http://localhost:8000`.
@@ -87,7 +68,7 @@ Hunt state belongs to the current ADK session. Separate conversation threads kee
 
 ### Backend tests
 
-From `backend`, after installing its requirements:
+Run these from `backend/` once the requirements are installed:
 
 ```bash
 pip install pytest
@@ -139,20 +120,20 @@ python -m agents.orchestrator --scenario cold_storage --analyst hunch_player --r
 ## 🎭 Personalities
 
 ### Analysts
-| Personality | Emoji | Style |
-|-------------|-------|-------|
-| The Alarm Bell | 🚨 | Flags anything that twitches |
-| The Statistician | 📐 | Quotes z-scores and run lengths |
-| The Hunch Player | 🕵️ | Reads the shape of the line |
-| The Baseline Keeper | 📏 | Compares every reading with normal for that time |
+| | Who | How they work |
+|---|-----|---------------|
+| 🚨 | The Alarm Bell | Flags anything that twitches |
+| 📐 | The Statistician | Quotes z-scores and run lengths |
+| 🕵️ | The Hunch Player | Reads the shape of the line |
+| 📏 | The Baseline Keeper | Compares every reading with normal for that time |
 
 ### Reviewers
-| Personality | Emoji | Style |
-|-------------|-------|-------|
-| The Hard Skeptic | 🧐 | Noise until proven otherwise |
-| The Runbook Reader | 📖 | Goes strictly by the runbook |
-| The Weary On-call | 😩 | Wants it over, can't afford a miss |
-| The Big-Picture Lead | 🧭 | Thinks about customer impact |
+| | Who | How they work |
+|---|-----|---------------|
+| 🧐 | The Hard Skeptic | Noise until proven otherwise |
+| 📖 | The Runbook Reader | Goes strictly by the runbook |
+| 😩 | The Weary On-call | Wants it over, can't afford a miss |
+| 🧭 | The Big-Picture Lead | Thinks about customer impact |
 
 ## 📁 Project Structure
 
@@ -234,10 +215,6 @@ AnoDe/
 ## 📜 Version 1 (2021)
 
 The original AnoDe is still here: `Notebooks/AnoDe_logon.ipynb` runs a PyCaret isolation forest over trimmed synthetic logon logs in `Datasets/` (from the CERT Insider Threat Test Dataset, Carnegie Mellon University). Version 2 keeps the idea, finding the few events that don't fit, and adds agents that have to argue for each one.
-
-## 🙏 Credits
-
-The folder layout and the agent-versus-agent pattern follow the [AI Negotiation Battle Simulator](https://github.com/Shubhamsaboo/awesome-llm-apps/tree/main/advanced_ai_agents/multi_agent_apps/ai_negotiation_battle_simulator) in awesome-llm-apps (Apache-2.0). AnoDe's code and content are written from scratch.
 
 ## 📚 Learn More
 

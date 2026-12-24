@@ -12,13 +12,8 @@ def create_reviewer_agent(
 ) -> LlmAgent:
     """Create a reviewer agent configured for one hunt scenario.
 
-    Args:
-        scenario: The hunt scenario configuration
-        personality_prompt: Optional personality traits to inject
-        model: The LLM model to use
-
-    Returns:
-        Configured LlmAgent for the reviewer role
+    The personality text, if any, is added under the role's own rules.
+    model is a Gemini model name or any ADK BaseLlm.
     """
     known = "\n".join(
         f"  - {e['note']}: readings {e['ids'][0]} to {e['ids'][-1]}"

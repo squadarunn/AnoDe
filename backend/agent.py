@@ -7,8 +7,9 @@ confirms, challenges or dismisses each flag. At the end the confirmed findings
 are scored against the dataset's hidden answer key.
 """
 
+import json
 import os
-from copy import deepcopy
+from dataclasses import asdict, dataclass, field, fields
 from typing import Optional
 
 from dotenv import load_dotenv
@@ -32,8 +33,7 @@ from config.scenarios import (
     seasonal_scores,
 )
 
-# Load environment variables
-load_dotenv()
+load_dotenv()  # reads backend/.env if present
 
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
 STATE_KEY = "investigation"
@@ -43,40 +43,42 @@ STATE_KEY = "investigation"
 # INVESTIGATION STATE (shared between tools within one ADK session)
 # ============================================================================
 
+@dataclass
 class InvestigationState:
-    """Tracks the state of one anomaly hunt."""
+    """One anomaly hunt, as stored in the ADK session under STATE_KEY."""
 
-    def __init__(self):
-        self.reset()
+    scenario_id: str = "night_logins"
+    analyst_personality: str = "statistician"
+    reviewer_personality: str = "runbook_reader"
+    status: str = "setup"  # setup -> ready -> investigating -> closed
+    current_round: int = 0
+    max_rounds: int = 10
+    rounds: list = field(default_factory=list)
+    findings: list = field(default_factory=list)   # flags the reviewer confirmed
+    dismissed: list = field(default_factory=list)  # flags the reviewer dismissed
+    close_reason: Optional[str] = None
+    scorecard: Optional[dict] = None
 
-    def reset(self):
-        self.scenario_id = "night_logins"
-        self.analyst_personality = "statistician"
-        self.reviewer_personality = "runbook_reader"
-        self.rounds = []
-        self.current_round = 0
-        self.max_rounds = 10
-        self.status = "setup"  # setup, ready, investigating, closed
-        self.close_reason = None
-        self.findings = []     # confirmed flags
-        self.dismissed = []    # dismissed flags
-        self.scorecard = None
+    @classmethod
+    def from_session(cls, saved: Optional[dict]) -> "InvestigationState":
+        if not saved:
+            return cls()
+        known = {f.name for f in fields(cls)}
+        return cls(**{k: v for k, v in json.loads(json.dumps(saved)).items() if k in known})
+
+    def to_session(self) -> dict:
+        # Plain JSON types only: the session store and the AG-UI stream both need them.
+        return json.loads(json.dumps(asdict(self)))
 
 
 def _load_state(tool_context: Optional[ToolContext]) -> InvestigationState:
     if tool_context is None:
-        raise ValueError("Investigation tools require an ADK ToolContext")
-    state = InvestigationState()
-    saved = tool_context.state.get(STATE_KEY)
-    if saved is not None:
-        state.__dict__.update(deepcopy(saved))
-    return state
+        raise ValueError("The hunt tools need the ADK ToolContext to find their session")
+    return InvestigationState.from_session(tool_context.state.get(STATE_KEY))
 
 
 def _save_state(tool_context: ToolContext, state: InvestigationState):
-    # Assign a JSON-compatible snapshot so ADK persists the whole update
-    # and AG-UI can stream it to the frontend.
-    tool_context.state[STATE_KEY] = deepcopy(vars(state))
+    tool_context.state[STATE_KEY] = state.to_session()
 
 
 def _close(state: InvestigationState, reason: str):
@@ -120,14 +122,14 @@ def configure_investigation(
     scenario = get_scenario(scenario_id)
     analyst_p = ANALYST_PERSONALITIES[analyst_personality]
     reviewer_p = REVIEWER_PERSONALITIES[reviewer_personality]
-    state = _load_state(tool_context)
-
-    state.reset()
-    state.scenario_id = scenario_id
-    state.analyst_personality = analyst_personality
-    state.reviewer_personality = reviewer_personality
-    state.max_rounds = scenario["max_rounds"]
-    state.status = "ready"
+    _load_state(tool_context)  # checks the context; a new setup replaces any old hunt
+    state = InvestigationState(
+        scenario_id=scenario_id,
+        analyst_personality=analyst_personality,
+        reviewer_personality=reviewer_personality,
+        max_rounds=scenario["max_rounds"],
+        status="ready",
+    )
     _save_state(tool_context, state)
 
     ds = scenario["dataset"]
@@ -533,12 +535,10 @@ if __name__ == "__main__":
     import uvicorn
 
     if not os.getenv("GOOGLE_API_KEY"):
-        print("⚠️  Warning: GOOGLE_API_KEY not set!")
-        print("   Get your key from: https://aistudio.google.com/")
-        print()
+        print("GOOGLE_API_KEY is missing, so the agents can't call Gemini.")
+        print("Add it to backend/.env (free keys: https://aistudio.google.com/).\n")
 
     port = int(os.getenv("PORT", 8000))
-    print(f"🔎 AnoDe starting on port {port} (model: {MODEL})")
-    print(f"   AG-UI endpoint: http://localhost:{port}/")
+    print(f"AnoDe backend on http://localhost:{port}/ using {MODEL}")
 
     uvicorn.run(create_app(), host="0.0.0.0", port=port)

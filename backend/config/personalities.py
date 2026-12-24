@@ -4,7 +4,7 @@ from typing import TypedDict
 
 
 class PersonalityConfig(TypedDict):
-    """Configuration for an agent personality."""
+    """How one analyst or reviewer thinks and behaves."""
     name: str
     emoji: str
     description: str
@@ -158,27 +158,22 @@ REVIEWER_PERSONALITIES: dict[str, PersonalityConfig] = {
 
 
 def get_personality_prompt(role: str, personality_key: str) -> str:
-    """Generate a personality-specific prompt addition for an agent.
+    """Turn a personality into instructions that sit under the role's own.
 
-    Args:
-        role: Either 'analyst' or 'reviewer'
-        personality_key: Key from the personality dictionary
-
-    Returns:
-        A string to append to the agent's base instructions
+    role is "analyst" or "reviewer"; an unknown key gives an empty string.
     """
-    personalities = ANALYST_PERSONALITIES if role == "analyst" else REVIEWER_PERSONALITIES
-    p = personalities.get(personality_key)
-
-    if not p:
+    group = ANALYST_PERSONALITIES if role == "analyst" else REVIEWER_PERSONALITIES
+    p = group.get(personality_key)
+    if p is None:
         return ""
+    traits = "\n".join("- " + t for t in p["traits"])
 
     return f"""
-YOUR PERSONALITY: {p['emoji']} {p['name']}
+YOU ARE {p['name'].upper()} {p['emoji']}
 {p['description']}
 
-YOUR TRAITS:
-{chr(10).join(f'- {trait}' for trait in p['traits'])}
+HABITS:
+{traits}
 
 HOW YOU WORK:
 - Opening approach: {p['opening_style']}
@@ -188,5 +183,5 @@ HOW YOU WORK:
 BLIND SPOT (never say it out loud, but let it shape you):
 {p['blind_spot']}
 
-Stay in character. Your personality should show in how you phrase each flag or verdict.
+Let these habits colour every flag or verdict you give, in tone as well as substance.
 """
