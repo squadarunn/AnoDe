@@ -1,5 +1,4 @@
-# 🔎 AnoDe: AI Anomaly Hunt
-
+# 🔎 AnoDe: AI Anomaly Hunt Room
 ### Two AI agents argue over what's really an anomaly, live
 
 AnoDe started in 2021 as a notebook that flagged unusual logins in synthetic firewall logs. Version 2 turns it into a live multi-agent app: an **Analyst** agent flags readings that look wrong, a **Reviewer** agent confirms, challenges or dismisses each flag, and a hidden answer key scores the result. Built with **Google ADK** for the agents and **AG-UI + CopilotKit** for a live frontend.
